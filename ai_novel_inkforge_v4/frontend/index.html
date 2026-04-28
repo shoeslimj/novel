@@ -1,0 +1,1779 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>INKFORGE</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ── 리셋 & 기본 ── */
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0d1117;--bg2:#161c26;--bg3:#1e2535;--bg4:#252e40;
+  --border:#263044;--border2:#344060;
+  --txt:#dde4f0;--txt2:#8899b4;--txt3:#506080;
+  --accent:#4f7ef7;--accent2:#3460d0;
+  --green:#22d17a;--amber:#f5a623;--red:#f04060;
+  --purple:#9b72f7;--teal:#26c9c3;--pink:#f06090;
+  --card:#1a2133;
+  --font-ui:'JetBrains Mono',monospace;
+  --font-prose:'Nanum Myeongjo',serif;
+  --radius:6px;--radius-lg:10px;
+  --trans:.15s ease;
+}
+[data-theme="light"]{
+  --bg:#f4f6fb;--bg2:#ffffff;--bg3:#edf0f7;--bg4:#e0e6f0;
+  --border:#d0d8ec;--border2:#b0bcda;
+  --txt:#192038;--txt2:#4a5878;--txt3:#8090b0;
+  --accent:#2455e0;--accent2:#1840c0;
+  --card:#ffffff;
+}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--txt)}
+body{font-family:var(--font-ui);font-size:14px;transition:background var(--trans),color var(--trans)}
+
+/* ── 레이아웃 ── */
+#app{display:grid;grid-template-rows:42px 1fr;height:100vh}
+#workspace{display:flex;overflow:hidden;height:100%}
+
+/* ── 상단바 ── */
+#topbar{
+  background:var(--bg2);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;padding:0 14px;gap:0;flex-shrink:0;
+  user-select:none;
+}
+.logo{
+  font-family:var(--font-ui);font-size:13px;font-weight:500;
+  letter-spacing:.12em;color:var(--txt);margin-right:18px;white-space:nowrap;
+  display:flex;align-items:center;gap:6px;
+}
+.logo-dot{width:8px;height:8px;border-radius:50%;background:var(--accent)}
+.logo span{color:var(--accent)}
+
+/* 탭 */
+#tab-strip{display:flex;align-items:stretch;height:100%;flex:1;overflow:hidden;gap:0}
+.tab{
+  display:flex;align-items:center;gap:7px;padding:0 14px;
+  font-size:11px;color:var(--txt3);cursor:pointer;
+  border-bottom:2px solid transparent;white-space:nowrap;
+  transition:all var(--trans);position:relative;
+}
+.tab:hover{color:var(--txt2);background:var(--bg3)}
+.tab.active{color:var(--txt);border-bottom-color:var(--accent)}
+.tab-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.tab-close{
+  font-size:11px;color:var(--txt3);width:16px;height:16px;
+  display:flex;align-items:center;justify-content:center;
+  border-radius:3px;margin-left:-2px;
+}
+.tab-close:hover{background:var(--bg4);color:var(--txt)}
+#tab-add{
+  padding:0 10px;color:var(--txt3);cursor:pointer;
+  font-size:18px;line-height:1;display:flex;align-items:center;
+  transition:color var(--trans);
+}
+#tab-add:hover{color:var(--txt)}
+
+/* 탭 추가 팝업 */
+#panel-picker{
+  display:none;position:absolute;top:42px;left:0;
+  background:var(--bg2);border:1px solid var(--border2);
+  border-radius:var(--radius-lg);padding:8px;
+  display:none;z-index:200;width:280px;
+  grid-template-columns:1fr 1fr;gap:5px;
+  box-shadow:0 8px 32px rgba(0,0,0,.4);
+}
+#panel-picker.open{display:grid}
+.pp-item{
+  display:flex;align-items:center;gap:9px;padding:8px 10px;
+  border-radius:var(--radius);cursor:pointer;
+  border:1px solid transparent;transition:all var(--trans);
+}
+.pp-item:hover{background:var(--bg3);border-color:var(--border)}
+.pp-item.active{background:var(--bg3);border-color:var(--accent)}
+.pp-item.locked{opacity:.4;pointer-events:none}
+.pp-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.pp-label{font-size:12px;color:var(--txt);font-weight:500}
+.pp-sub{font-size:10px;color:var(--txt3);margin-top:1px}
+.pp-check{
+  margin-left:auto;width:16px;height:16px;border-radius:3px;
+  border:1px solid var(--border2);display:flex;align-items:center;
+  justify-content:center;font-size:9px;flex-shrink:0;color:#fff;
+}
+.pp-check.on{background:var(--accent);border-color:var(--accent)}
+
+/* 우상단 버튼들 */
+#topbar-right{display:flex;align-items:center;gap:6px;margin-left:auto;flex-shrink:0;padding-left:12px}
+.tb-btn{
+  font-size:11px;padding:4px 10px;border:1px solid var(--border2);
+  border-radius:5px;color:var(--txt2);cursor:pointer;
+  background:transparent;white-space:nowrap;transition:all var(--trans);
+  font-family:var(--font-ui);
+}
+.tb-btn:hover{border-color:var(--accent);color:var(--txt)}
+.status-row{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--txt3)}
+.status-dot{width:6px;height:6px;border-radius:50%}
+.status-dot.ok{background:var(--green)}
+.status-dot.warn{background:var(--amber)}
+.status-dot.err{background:var(--red)}
+
+/* ── 패널 공통 ── */
+.panel{
+  display:flex;flex-direction:column;overflow:hidden;
+  border-right:1px solid var(--border);flex:1;min-width:0;
+  transition:flex var(--trans);
+}
+.panel:last-child{border-right:none}
+.panel-head{
+  padding:9px 13px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:8px;
+  background:var(--bg2);flex-shrink:0;
+}
+.ph-title{font-size:12px;font-weight:500;color:var(--txt2);letter-spacing:.08em;text-transform:uppercase}
+.panel-body{flex:1;overflow-y:auto;overflow-x:hidden}
+.panel-body::-webkit-scrollbar{width:3px}
+.panel-body::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+
+/* ── 에디터 패널 ── */
+#panel-editor{flex:2}
+#editor-area{
+  padding:28px 36px;font-family:var(--font-prose);
+  font-size:17px;line-height:2.1;color:var(--txt);font-weight:700;letter-spacing:0.01em;
+  min-height:100%;outline:none;white-space:pre-wrap;word-break:break-all;
+  caret-color:var(--accent);
+}
+#editor-area[contenteditable]:empty::before{
+  content:attr(data-placeholder);color:var(--txt3);pointer-events:none;
+}
+/* 타입라이터 모드 */
+.typewriter-mode #editor-area p,.typewriter-mode #editor-area div{opacity:.35;transition:opacity .2s}
+.typewriter-mode #editor-area .tw-active{opacity:1}
+/* 집중 모드 */
+.focus-mode #topbar,.focus-mode #gen-bar,.focus-mode .panel:not(#panel-editor){display:none!important}
+.focus-mode #panel-editor{flex:1;border:none}
+.focus-mode #editor-area{padding:40px max(60px,15vw);font-size:18px}
+
+/* 커서 깜박임 */
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+.cursor{display:inline-block;width:2px;height:1.1em;background:var(--accent);margin-left:1px;vertical-align:text-bottom;animation:blink .9s infinite}
+
+/* 하단 생성바 */
+#gen-bar{
+  padding:11px 13px;border-top:1px solid var(--border);
+  background:var(--bg2);flex-shrink:0;
+}
+.gen-instruction{
+  width:100%;background:var(--bg3);border:1px solid var(--border);
+  border-radius:var(--radius);padding:8px 11px;
+  font-size:12px;color:var(--txt);margin-bottom:9px;
+  outline:none;font-family:var(--font-ui);resize:none;height:52px;
+  transition:border-color var(--trans);
+}
+.gen-instruction:focus{border-color:var(--accent)}
+.gen-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.g-btn{
+  padding:6px 13px;border-radius:5px;font-size:11px;
+  cursor:pointer;border:none;font-weight:500;
+  transition:all var(--trans);font-family:var(--font-ui);
+}
+.g-btn.primary{background:var(--accent);color:#fff}
+.g-btn.primary:hover{background:var(--accent2)}
+.g-btn.primary:disabled{background:var(--bg4);color:var(--txt3);cursor:not-allowed}
+.g-btn.ghost{background:transparent;color:var(--txt2);border:1px solid var(--border2)}
+.g-btn.ghost:hover{border-color:var(--accent);color:var(--txt)}
+.g-btn.danger{background:transparent;color:var(--red);border:1px solid rgba(240,64,96,.3)}
+.g-btn.danger:hover{background:rgba(240,64,96,.1)}
+.len-wrap{display:flex;align-items:center;gap:7px;margin-left:auto}
+.len-wrap label{font-size:10px;color:var(--txt3)}
+.len-wrap input[type=range]{width:80px;accent-color:var(--accent)}
+.len-val{font-size:11px;color:var(--txt2);min-width:42px}
+/* 생성 진행 표시 */
+#gen-progress{
+  display:none;align-items:center;gap:8px;
+  font-size:11px;color:var(--txt2);margin-bottom:7px;
+}
+#gen-progress.visible{display:flex}
+.gen-dots span{
+  display:inline-block;width:4px;height:4px;border-radius:50%;
+  background:var(--accent);margin:0 1px;
+  animation:dot-bounce .8s infinite;
+}
+.gen-dots span:nth-child(2){animation-delay:.15s}
+.gen-dots span:nth-child(3){animation-delay:.3s}
+@keyframes dot-bounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-4px)}}
+
+/* 상태바 */
+#statusbar{
+  padding:4px 13px;border-top:1px solid var(--border);
+  display:flex;gap:16px;align-items:center;
+  background:var(--bg2);flex-shrink:0;font-size:10px;color:var(--txt3);
+}
+.sb-item{display:flex;align-items:center;gap:4px}
+#autosave-indicator{margin-left:auto;color:var(--green)}
+
+/* ── 인물/세계관 패널 ── */
+#panel-context{flex:1;max-width:260px}
+.ctx-section{padding:10px 13px;border-bottom:1px solid var(--border)}
+.ctx-label{font-size:9px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--txt3);margin-bottom:7px}
+/* 인물 카드 */
+.char-item{
+  display:flex;align-items:flex-start;gap:9px;padding:5px 0;
+  cursor:pointer;border-radius:var(--radius);transition:background var(--trans);
+  position:relative;
+}
+.char-item:hover{background:var(--bg3);padding:5px 6px;margin:0 -6px}
+.avatar{
+  width:28px;height:28px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:11px;font-weight:700;flex-shrink:0;
+}
+.char-name{font-size:13px;font-weight:500;color:var(--txt)}
+.char-sub{font-size:11px;color:var(--txt3);margin-top:1px}
+.badge{font-size:9px;padding:1px 5px;border-radius:3px;margin-left:5px;font-weight:500}
+.badge.main{background:rgba(79,126,247,.2);color:var(--accent)}
+.badge.support{background:rgba(34,209,122,.15);color:var(--green)}
+.badge.extra{background:rgba(245,166,35,.15);color:var(--amber)}
+/* 인라인 인물 팝업 */
+#char-popup{
+  display:none;position:fixed;z-index:300;
+  background:var(--bg2);border:1px solid var(--border2);
+  border-radius:var(--radius-lg);padding:12px 14px;
+  width:220px;box-shadow:0 8px 28px rgba(0,0,0,.5);
+  font-size:11px;line-height:1.6;
+}
+#char-popup.show{display:block}
+#char-popup .cp-name{font-size:13px;font-weight:700;color:var(--txt);margin-bottom:4px}
+#char-popup .cp-row{display:flex;gap:6px;margin-bottom:2px;color:var(--txt2)}
+#char-popup .cp-key{color:var(--txt3);min-width:48px}
+/* 세계관 항목 */
+.world-item{display:flex;gap:7px;align-items:flex-start;padding:4px 0;font-size:11px;color:var(--txt2)}
+.world-dot{width:4px;height:4px;border-radius:50%;background:var(--teal);flex-shrink:0;margin-top:4px}
+/* 경고 */
+.warn-item{
+  font-size:11px;padding:5px 8px;margin-bottom:4px;
+  background:rgba(240,64,96,.1);border:1px solid rgba(240,64,96,.2);
+  border-radius:var(--radius);color:#f08090;cursor:pointer;
+  transition:background var(--trans);
+}
+.warn-item:hover{background:rgba(240,64,96,.18)}
+
+/* ── 진행 상황 패널 ── */
+#panel-progress{flex:1}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 13px}
+.stat-card{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:var(--radius-lg);padding:10px 12px;
+}
+.stat-num{font-size:22px;font-weight:700;color:var(--accent)}
+.stat-label{font-size:9px;color:var(--txt3);text-transform:uppercase;letter-spacing:.06em;margin-top:2px}
+.prog-section{padding:8px 13px 12px}
+.prog-row{display:flex;align-items:center;gap:9px;padding:4px 0;font-size:11px}
+.prog-id{color:var(--txt3);min-width:50px}
+.prog-bg{flex:1;height:3px;background:var(--bg4);border-radius:2px}
+.prog-fill{height:3px;border-radius:2px;transition:width .4s ease}
+.prog-state{font-size:10px;min-width:30px;text-align:right}
+.ch-summary{
+  margin:8px 13px;padding:10px 12px;
+  background:var(--bg3);border:1px solid var(--border);
+  border-radius:var(--radius-lg);font-size:11px;line-height:1.7;color:var(--txt2);
+}
+.ch-summary strong{color:var(--txt);font-weight:500;display:block;margin-bottom:3px}
+
+/* ── 챗봇 패널 ── */
+#panel-chatbot{flex:1;max-width:300px}
+.chat-messages{padding:10px 13px;display:flex;flex-direction:column;gap:8px}
+.chat-msg{padding:8px 10px;border-radius:var(--radius);font-size:12px;line-height:1.65}
+.chat-msg.user{background:var(--bg4);color:var(--txt);align-self:flex-end;max-width:85%;border-radius:var(--radius) var(--radius) 2px var(--radius)}
+.chat-msg.ai{background:var(--bg3);color:var(--txt2);border:1px solid var(--border);border-radius:2px var(--radius) var(--radius) var(--radius)}
+.chat-msg.ai .ai-change{color:var(--green);font-size:10px;margin-top:4px;display:block}
+.chat-msg.ai .ai-warn{color:var(--amber);font-size:10px;margin-top:3px}
+.chat-input-area{padding:10px 13px;border-top:1px solid var(--border);flex-shrink:0}
+.chat-input{
+  width:100%;background:var(--bg3);border:1px solid var(--border);
+  border-radius:var(--radius);padding:7px 10px;font-size:12px;
+  color:var(--txt);outline:none;font-family:var(--font-ui);
+  resize:none;height:56px;margin-bottom:7px;transition:border-color var(--trans);
+}
+.chat-input:focus{border-color:var(--accent)}
+
+/* ── 원작 분석 패널 ── */
+#panel-analysis{flex:1}
+.analysis-section{padding:12px 13px;border-bottom:1px solid var(--border)}
+.analysis-title{font-size:10px;font-weight:500;text-transform:uppercase;letter-spacing:.08em;color:var(--txt3);margin-bottom:8px}
+.upload-zone{
+  border:1px dashed var(--border2);border-radius:var(--radius-lg);
+  padding:20px;text-align:center;cursor:pointer;
+  transition:all var(--trans);color:var(--txt3);font-size:11px;
+}
+.upload-zone:hover{border-color:var(--accent);color:var(--txt2);background:var(--bg3)}
+.prog-analysis{margin-top:8px}
+.prog-a-bar{height:4px;background:var(--bg4);border-radius:2px;overflow:hidden;margin-bottom:4px}
+.prog-a-fill{height:4px;background:var(--accent);border-radius:2px;transition:width .4s;width:0%}
+.prog-a-text{font-size:10px;color:var(--txt3)}
+.mode-cards{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:8px}
+.mode-card{
+  padding:10px;border:1px solid var(--border);border-radius:var(--radius-lg);
+  cursor:pointer;transition:all var(--trans);text-align:center;
+}
+.mode-card:hover{border-color:var(--accent);background:var(--bg3)}
+.mode-card .mc-icon{font-size:18px;margin-bottom:4px}
+.mode-card .mc-title{font-size:11px;font-weight:500;color:var(--txt)}
+.mode-card .mc-desc{font-size:10px;color:var(--txt3);margin-top:2px}
+
+/* ── 테마 설정 패널 ── */
+#panel-theme{flex:1;max-width:270px}
+.theme-body{padding:14px 13px}
+.th-section{margin-bottom:16px}
+.th-title{font-size:9px;font-weight:500;text-transform:uppercase;letter-spacing:.09em;color:var(--txt3);margin-bottom:8px}
+.th-modes{display:flex;gap:6px}
+.th-mode{
+  flex:1;padding:8px 0;border:1px solid var(--border);border-radius:var(--radius);
+  text-align:center;cursor:pointer;font-size:11px;color:var(--txt2);
+  background:var(--bg3);transition:all var(--trans);
+}
+.th-mode.active{border-color:var(--accent);color:var(--accent);background:var(--bg2)}
+.accent-presets{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.ap{
+  width:24px;height:24px;border-radius:5px;cursor:pointer;
+  border:2px solid transparent;transition:all var(--trans);
+}
+.ap:hover{transform:scale(1.15)}
+.ap.selected{border-color:var(--txt)}
+.color-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.color-row{display:flex;align-items:center;gap:8px}
+.color-label{font-size:11px;color:var(--txt2);flex:1}
+.swatch{
+  width:28px;height:28px;border-radius:5px;
+  border:1px solid var(--border2);cursor:pointer;
+  overflow:hidden;position:relative;transition:transform var(--trans);
+}
+.swatch:hover{transform:scale(1.1)}
+.swatch input[type=color]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.font-select{
+  width:100%;background:var(--bg3);border:1px solid var(--border);
+  border-radius:var(--radius);padding:6px 9px;font-size:11px;
+  color:var(--txt);font-family:var(--font-ui);outline:none;
+  transition:border-color var(--trans);margin-bottom:6px;
+}
+.font-select:focus{border-color:var(--accent)}
+.reset-btn{
+  width:100%;padding:7px;border:1px solid var(--border);
+  border-radius:var(--radius);background:var(--bg3);color:var(--txt2);
+  font-size:11px;cursor:pointer;font-family:var(--font-ui);
+  transition:all var(--trans);margin-top:4px;
+}
+.reset-btn:hover{border-color:var(--accent);color:var(--txt)}
+
+/* ── 내보내기 모달 ── */
+#export-modal{
+  display:none;position:fixed;inset:0;z-index:400;
+  background:rgba(0,0,0,.6);align-items:center;justify-content:center;
+}
+#export-modal.open{display:flex}
+.modal-box{
+  background:var(--bg2);border:1px solid var(--border2);
+  border-radius:var(--radius-lg);padding:20px 22px;width:320px;
+}
+.modal-title{font-size:14px;font-weight:700;color:var(--txt);margin-bottom:14px}
+.export-opt{
+  display:flex;align-items:center;gap:10px;padding:9px 0;
+  border-bottom:1px solid var(--border);cursor:pointer;
+  transition:color var(--trans);
+}
+.export-opt:last-of-type{border:none}
+.export-opt:hover .exp-name{color:var(--accent)}
+.exp-icon{font-size:18px;width:24px;text-align:center}
+.exp-name{font-size:12px;font-weight:500;color:var(--txt)}
+.exp-desc{font-size:10px;color:var(--txt3)}
+
+/* ── 브레인스토밍 모달 ── */
+#brain-modal{
+  display:none;position:fixed;inset:0;z-index:400;
+  background:rgba(0,0,0,.6);align-items:center;justify-content:center;
+}
+#brain-modal.open{display:flex}
+.brain-box{
+  background:var(--bg2);border:1px solid var(--border2);
+  border-radius:var(--radius-lg);padding:20px 22px;width:420px;
+  max-height:70vh;overflow-y:auto;
+}
+.brain-title{font-size:14px;font-weight:700;color:var(--txt);margin-bottom:4px}
+.brain-subtitle{font-size:11px;color:var(--txt3);margin-bottom:14px}
+.brain-card{
+  padding:11px 13px;border:1px solid var(--border);border-radius:var(--radius-lg);
+  margin-bottom:8px;cursor:pointer;transition:all var(--trans);
+}
+.brain-card:hover{border-color:var(--accent);background:var(--bg3)}
+.brain-card .bc-num{font-size:10px;color:var(--txt3);margin-bottom:3px}
+.brain-card .bc-text{font-size:12px;color:var(--txt);line-height:1.6}
+.brain-loading{text-align:center;padding:20px;color:var(--txt3);font-size:12px}
+
+/* ── 토스트 알림 ── */
+#toast-wrap{position:fixed;bottom:20px;right:20px;z-index:500;display:flex;flex-direction:column;gap:6px}
+.toast{
+  background:var(--bg2);border:1px solid var(--border2);
+  border-radius:var(--radius);padding:8px 14px;
+  font-size:11px;color:var(--txt);
+  animation:toast-in .2s ease;max-width:260px;
+}
+.toast.success{border-left:3px solid var(--green)}
+.toast.warn{border-left:3px solid var(--amber)}
+.toast.error{border-left:3px solid var(--red)}
+@keyframes toast-in{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<div id="app" data-theme="dark">
+
+<!-- ══ 상단바 ══ -->
+<div id="topbar">
+  <div class="logo"><div class="logo-dot"></div>INK<span>FORGE</span></div>
+
+  <div id="tab-strip"></div>
+  <div id="tab-add" title="패널 추가" onclick="togglePanelPicker(event)">+</div>
+
+  <!-- 패널 선택 팝업 -->
+  <div id="panel-picker"></div>
+
+  <div id="topbar-right">
+    <div class="status-row">
+      <div class="status-dot ok" id="s-ollama"></div>
+      <span id="s-ollama-txt">Ollama</span>
+    </div>
+    <div class="status-row" style="margin-left:6px">
+      <div class="status-dot warn" id="s-api"></div>
+      <span id="s-api-txt">API</span>
+    </div>
+    <div class="tb-btn" onclick="openModal('brain-modal');runBrainstorm()">💡 아이디어</div>
+    <div class="tb-btn" id="model-btn" onclick="cycleModel()">Gemini 2.0 Flash ▾</div>
+    <div class="tb-btn" onclick="toggleFocusMode()" id="focus-btn">집중 모드</div>
+    <div class="tb-btn" onclick="openModal('export-modal')">내보내기</div>
+  </div>
+</div>
+
+<!-- ══ 작업 영역 ══ -->
+<div id="workspace">
+
+  <!-- 에디터 패널 (고정) -->
+  <div class="panel" id="panel-editor">
+    <div class="panel-head">
+      <div class="ph-title" id="chapter-title-label">Ch.01 · 새 챕터</div>
+      <div style="margin-left:auto;display:flex;gap:8px;align-items:center">
+        <span style="font-size:10px;color:var(--txt3)" id="wc-label">0자</span>
+        <div class="tb-btn" style="padding:2px 7px;font-size:10px" onclick="toggleTypewriter()" id="tw-btn">타입라이터</div>
+      </div>
+    </div>
+    <div class="panel-body" id="editor-scroll">
+      <div id="editor-area" contenteditable="true" spellcheck="false"
+           data-placeholder="여기에 직접 입력하거나 아래 생성 버튼을 눌러주세요..."></div>
+    </div>
+    <!-- 생성 진행 표시 -->
+    <div id="gen-progress">
+      <div class="gen-dots"><span></span><span></span><span></span></div>
+      <span id="gen-progress-txt">생성 중...</span>
+      <button class="g-btn danger" style="margin-left:auto;padding:3px 9px" onclick="stopGeneration()">중지</button>
+    </div>
+    <!-- 생성바 -->
+    <div id="gen-bar">
+      <textarea class="gen-instruction" id="gen-instruction"
+        placeholder="다음 장면 지시사항... (예: 카인이 첫 번째 전투에 들어가는 장면, 긴장감과 혈투 묘사 포함)"
+        onkeydown="if(e.ctrlKey&&e.key==='Enter')startGeneration()"></textarea>
+      <div class="gen-row">
+        <button class="g-btn primary" id="gen-btn" onclick="startGeneration()">▶ 생성</button>
+        <button class="g-btn ghost" onclick="regenerate()">↺ 재생성</button>
+        <button class="g-btn ghost" onclick="undoLastGeneration()">↩ 되돌리기</button>
+        <div class="len-wrap">
+          <label>분량</label>
+          <input type="range" min="500" max="5000" step="500" value="2000" id="len-slider"
+            oninput="document.getElementById('len-val').textContent=Number(this.value).toLocaleString()+'자'">
+          <span class="len-val" id="len-val">2,000자</span>
+        </div>
+      </div>
+    </div>
+    <div id="statusbar">
+      <div class="sb-item" style="cursor:pointer" onclick="openChapterModal()" title="챕터 전환/추가"><span id="sb-chapter">Ch.01</span> <span style="color:var(--txt3)">▾</span></div>
+      <div class="sb-item"><span id="sb-wc">0자</span></div>
+      <div class="sb-item"><span id="sb-session">오늘 0자 생성</span></div>
+      <span id="autosave-indicator" style="display:none">✓ 자동저장됨</span>
+    </div>
+  </div>
+
+  <!-- 인물/세계관 패널 -->
+  <div class="panel" id="panel-context" style="display:none;flex:0 0 250px;max-width:250px">
+    <div class="panel-head">
+      <div class="ph-title">인물 / 세계관</div>
+      <div style="margin-left:auto;display:flex;gap:5px"><button class="tb-btn" style="padding:2px 7px;font-size:10px" onclick="openCharForm()">+ 인물</button><button class="tb-btn" style="padding:2px 7px;font-size:10px" onclick="openWorldForm()">+ 세계관</button></div>
+    </div>
+    <div class="panel-body" id="context-body">
+      <div class="ctx-section" id="chars-section">
+        <div class="ctx-label">등장인물</div>
+        <div id="chars-list"></div>
+      </div>
+      <div class="ctx-section" id="world-section">
+        <div class="ctx-label">세계관</div>
+        <div id="world-list"></div>
+      </div>
+      <div class="ctx-section" id="warns-section" style="display:none">
+        <div class="ctx-label">일관성 경고</div>
+        <div id="warns-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 진행 상황 패널 -->
+  <div class="panel" id="panel-progress" style="display:none">
+    <div class="panel-head"><div class="ph-title">진행 상황</div></div>
+    <div class="panel-body">
+      <div class="stat-grid">
+        <div class="stat-card"><div class="stat-num" id="st-chars">0</div><div class="stat-label">총 글자수</div></div>
+        <div class="stat-card"><div class="stat-num" id="st-chapters">0<span style="font-size:12px;color:var(--txt3)">/0</span></div><div class="stat-label">완성 챕터</div></div>
+        <div class="stat-card"><div class="stat-num" id="st-characters">0</div><div class="stat-label">등장인물</div></div>
+        <div class="stat-card"><div class="stat-num" id="st-world">0</div><div class="stat-label">세계관 항목</div></div>
+      </div>
+      <div class="prog-section">
+        <div class="ctx-label">챕터 진행</div>
+        <div id="chapter-progress-list"></div>
+      </div>
+      <div class="ch-summary" id="ch-summary-box" style="display:none">
+        <strong id="ch-summary-title">현재 챕터 요약</strong>
+        <span id="ch-summary-text"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 챗봇 수정 패널 -->
+  <div class="panel" id="panel-chatbot" style="display:none;flex:0 0 280px;max-width:280px">
+    <div class="panel-head"><div class="ph-title">챗봇 수정</div></div>
+    <div class="panel-body" id="chat-messages-area">
+      <div class="chat-messages" id="chat-messages">
+        <div class="chat-msg ai">안녕하세요! 인물 설정, 세계관, 관계도를 자연어로 수정할 수 있어요.<br>
+          <span class="ai-warn">예: "카인이랑 술집 주인 사이를 적대적으로 바꿔줘"</span>
+        </div>
+      </div>
+    </div>
+    <div class="chat-input-area">
+      <textarea class="chat-input" id="chat-input" placeholder="수정 명령 입력..."
+        onkeydown="if(event.ctrlKey&&event.key==='Enter')sendChatCommand()"></textarea>
+      <button class="g-btn primary" style="width:100%" onclick="sendChatCommand()">명령 전송 (Ctrl+Enter)</button>
+    </div>
+  </div>
+
+  <!-- 원작 분석 패널 -->
+  <div class="panel" id="panel-analysis" style="display:none">
+    <div class="panel-head"><div class="ph-title">원작 분석</div></div>
+    <div class="panel-body">
+      <div class="analysis-section">
+        <div class="analysis-title">파일 업로드</div>
+        <div class="upload-zone" onclick="document.getElementById('file-input').click()">
+          📄 txt / docx / epub 파일을 클릭하거나 끌어다 놓으세요
+        </div>
+        <input type="file" id="file-input" accept=".txt,.docx,.epub" style="display:none" onchange="handleFileUpload(this)">
+        <div style="margin-top:8px;display:flex;gap:6px">
+          <input id="author-name-input" placeholder="작가 이름 입력" style="flex:1;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:6px 9px;font-size:11px;color:var(--txt);outline:none;font-family:var(--font-ui)">
+          <button class="g-btn primary" onclick="startAnalysis()">분석 시작</button>
+        </div>
+        <div class="prog-analysis" id="analysis-progress" style="display:none">
+          <div class="prog-a-bar"><div class="prog-a-fill" id="analysis-fill"></div></div>
+          <div class="prog-a-text" id="analysis-text">분석 준비 중...</div>
+        </div>
+      </div>
+      <div class="analysis-section" id="analysis-result" style="display:none">
+        <div class="analysis-title">분석 완료 — 모드 선택</div>
+        <div class="mode-cards">
+          <div class="mode-card" onclick="selectMode('continuation')">
+            <div class="mc-icon">✍️</div>
+            <div class="mc-title">이어쓰기</div>
+            <div class="mc-desc">원작 다음 내용을<br>원작 스타일로</div>
+          </div>
+          <div class="mode-card" onclick="selectMode('imitation')">
+            <div class="mc-icon">🎭</div>
+            <div class="mc-title">문체 모방</div>
+            <div class="mc-desc">이 작가 스타일로<br>새 이야기 쓰기</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 테마 설정 패널 -->
+  <div class="panel" id="panel-theme" style="display:none;flex:0 0 260px;max-width:260px">
+    <div class="panel-head"><div class="ph-title">테마 설정</div></div>
+    <div class="panel-body">
+      <div class="theme-body">
+        <div class="th-section">
+          <div class="th-title">모드</div>
+          <div class="th-modes">
+            <div class="th-mode active" id="mode-dark" onclick="setThemeMode('dark')">🌙 다크</div>
+            <div class="th-mode" id="mode-light" onclick="setThemeMode('light')">☀️ 라이트</div>
+          </div>
+        </div>
+        <div class="th-section">
+          <div class="th-title">강조 색상</div>
+          <div class="accent-presets" id="accent-presets"></div>
+          <div class="color-row">
+            <span class="color-label">직접 선택</span>
+            <div class="swatch" id="accent-swatch" style="background:var(--accent)">
+              <input type="color" value="#4f7ef7" oninput="setAccent(this.value)">
+            </div>
+          </div>
+        </div>
+        <div class="th-section">
+          <div class="th-title">배경 / 텍스트</div>
+          <div class="color-grid">
+            <div class="color-row">
+              <span class="color-label">배경</span>
+              <div class="swatch" id="bg-swatch">
+                <input type="color" oninput="setCVar('--bg',this.value);syncSwatch('bg-swatch',this.value)">
+              </div>
+            </div>
+            <div class="color-row">
+              <span class="color-label">텍스트</span>
+              <div class="swatch" id="txt-swatch">
+                <input type="color" oninput="setCVar('--txt',this.value);syncSwatch('txt-swatch',this.value)">
+              </div>
+            </div>
+            <div class="color-row">
+              <span class="color-label">카드 배경</span>
+              <div class="swatch" id="bg2-swatch">
+                <input type="color" oninput="setCVar('--bg2',this.value);setCVar('--bg3',this.value);syncSwatch('bg2-swatch',this.value)">
+              </div>
+            </div>
+            <div class="color-row">
+              <span class="color-label">보조 텍스트</span>
+              <div class="swatch" id="txt2-swatch">
+                <input type="color" oninput="setCVar('--txt2',this.value);syncSwatch('txt2-swatch',this.value)">
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="th-section">
+          <div class="th-title">본문 크기</div>
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+            <input type="range" min="13" max="24" step="1" value="17" id="prose-size-slider"
+              oninput="setFontSize(this.value)"
+              style="flex:1;accent-color:var(--accent)">
+            <span id="prose-size-val" style="font-size:11px;color:var(--txt2);min-width:30px">17px</span>
+          </div>
+          <div class="th-title">본문 굵기</div>
+          <div style="display:flex;gap:6px;margin-bottom:10px">
+            <div class="th-mode" id="fw-normal" onclick="setFontWeight('400')" style="font-weight:400">보통</div>
+            <div class="th-mode active" id="fw-bold" onclick="setFontWeight('700')" style="font-weight:700">굵게</div>
+          </div>
+        </div>
+        <div class="th-section">
+          <div class="th-title">본문 폰트</div>
+          <select class="font-select" onchange="setProseFont(this.value)">
+            <option value="'Nanum Myeongjo',serif">나눔명조 (기본)</option>
+            <option value="'Malgun Gothic',sans-serif">맑은 고딕</option>
+            <option value="Georgia,serif">Georgia</option>
+            <option value="'Courier New',monospace">Courier New</option>
+          </select>
+        </div>
+        <button class="reset-btn" onclick="resetTheme()">기본값으로 초기화</button>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /workspace -->
+</div><!-- /app -->
+
+<!-- ══ 인라인 인물 팝업 ══ -->
+<div id="char-popup">
+  <div class="cp-name" id="cp-name"></div>
+  <div class="cp-row"><span class="cp-key">역할</span><span id="cp-role"></span></div>
+  <div class="cp-row"><span class="cp-key">소지품</span><span id="cp-inventory"></span></div>
+  <div class="cp-row"><span class="cp-key">상태</span><span id="cp-state"></span></div>
+</div>
+
+<!-- ══ 내보내기 모달 ══ -->
+<div id="export-modal">
+  <div class="modal-box">
+    <div class="modal-title">내보내기</div>
+    <div class="export-opt" onclick="exportAs('txt')">
+      <div class="exp-icon">📄</div>
+      <div><div class="exp-name">텍스트 (.txt)</div><div class="exp-desc">순수 텍스트, 모든 편집기에서 열림</div></div>
+    </div>
+    <div class="export-opt" onclick="exportAs('html')">
+      <div class="exp-icon">🌐</div>
+      <div><div class="exp-name">HTML (.html)</div><div class="exp-desc">서식 보존, 브라우저에서 열림</div></div>
+    </div>
+    <div class="export-opt" onclick="exportAs('json')">
+      <div class="exp-icon">⚙️</div>
+      <div><div class="exp-name">프로젝트 백업 (.json)</div><div class="exp-desc">인물/세계관/본문 전체 백업</div></div>
+    </div>
+    <button class="g-btn ghost" style="width:100%;margin-top:12px" onclick="closeModal('export-modal')">닫기</button>
+  </div>
+</div>
+
+<!-- ══ 브레인스토밍 모달 ══ -->
+<div id="brain-modal">
+  <div class="brain-box">
+    <div class="brain-title">💡 다음 장면 아이디어</div>
+    <div class="brain-subtitle">현재 내용을 바탕으로 3가지 방향을 제안해요. 클릭하면 지시사항에 바로 입력돼요.</div>
+    <div id="brain-content"><div class="brain-loading">AI가 아이디어를 생각 중...</div></div>
+    <button class="g-btn ghost" style="width:100%;margin-top:10px" onclick="closeModal('brain-modal')">닫기</button>
+  </div>
+</div>
+
+
+<!-- ══ 인물 추가 모달 ══ -->
+<div id="char-modal" style="display:none;position:fixed;inset:0;z-index:400;background:rgba(0,0,0,.6);align-items:center;justify-content:center">
+  <div style="background:var(--bg2);border:1px solid var(--border2);border-radius:var(--radius-lg);padding:22px;width:400px;max-height:80vh;overflow-y:auto">
+    <div style="font-size:14px;font-weight:700;color:var(--txt);margin-bottom:16px" id="char-modal-title">인물 추가</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
+      <div>
+        <div style="font-size:10px;color:var(--txt3);margin-bottom:4px;text-transform:uppercase;letter-spacing:.06em">이름 *</div>
+        <input id="cf-name" placeholder="카인" style="width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:7px 10px;font-size:12px;color:var(--txt);outline:none;font-family:var(--font-ui)">
+      </div>
+      <div>
+        <div style="font-size:10px;color:var(--txt3);margin-bottom:4px;text-transform:uppercase;letter-spacing:.06em">역할</div>
+        <select id="cf-role" style="width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:7px 10px;font-size:12px;color:var(--txt);outline:none;font-family:var(--font-ui)">
+          <option value="주인공">주인공</option>
+          <option value="조력자">조력자</option>
+          <option value="대립자">대립자</option>
+          <option value="단역">단역</option>
+        </select>
+      </div>
+      <div>
+        <div style="font-size:10px;color:var(--txt3);margin-bottom:4px;text-transform:uppercase;letter-spacing:.06em">나이</div>
+        <input id="cf-age" type="number" placeholder="20" style="width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:7px 10px;font-size:12px;color:var(--txt);outline:none;font-family:var(--font-ui)">
+      </div>
+      <div>
+        <div style="font-size:10px;color:var(--txt3);margin-bottom:4px;text-transform:uppercase;letter-spacing:.06em">MBTI</div>
+        <input id="cf-mbti" placeholder="INTJ" style="width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:7px 10px;font-size:12px;color:var(--txt);outline:none;font-family:var(--font-ui)">
+      </div>
+    </div>
+    <div style="margin-bottom:10px">
+      <div style="font-size:10px;color:var(--txt3);margin-bottom:4px;text-transform:uppercase;letter-spacing:.06em">성격</div>
+      <textarea id="cf-personality" placeholder="과묵하고 실용적. 감정을 드러내지 않음." style="width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:7px 10px;font-size:12px;color:var(--txt);outline:none;font-family:var(--font-ui);resize:none;height:56px"></textarea>
+    </div>
+    <div style="margin-bottom:10px">
+      <div style="font-size:10px;color:var(--txt3);margin-bottom:4px;text-transform:uppercase;letter-spacing:.06em">배경/과거사</div>
+      <textarea id="cf-background" placeholder="어린 시절 학대를 경험함. 용병으로 살아남음." style="width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:7px 10px;font-size:12px;color:var(--txt);outline:none;font-family:var(--font-ui);resize:none;height:56px"></textarea>
+    </div>
+    <div style="margin-bottom:16px">
+      <div style="font-size:10px;color:var(--txt3);margin-bottom:4px;text-transform:uppercase;letter-spacing:.06em">소지품 (쉼표로 구분)</div>
+      <input id="cf-inventory" placeholder="단검, 낡은 지도, 동전 몇 닢" style="width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:7px 10px;font-size:12px;color:var(--txt);outline:none;font-family:var(--font-ui)">
+    </div>
+    <div style="display:flex;gap:8px">
+      <button onclick="submitCharForm()" style="flex:1;padding:8px;border-radius:var(--radius);background:var(--accent);color:#fff;border:none;font-size:12px;font-weight:500;cursor:pointer;font-family:var(--font-ui)">저장</button>
+      <button onclick="closeModal('char-modal')" style="flex:1;padding:8px;border-radius:var(--radius);background:var(--bg4);color:var(--txt2);border:1px solid var(--border2);font-size:12px;cursor:pointer;font-family:var(--font-ui)">취소</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 세계관 추가 모달 ══ -->
+<div id="world-modal" style="display:none;position:fixed;inset:0;z-index:400;background:rgba(0,0,0,.6);align-items:center;justify-content:center">
+  <div style="background:var(--bg2);border:1px solid var(--border2);border-radius:var(--radius-lg);padding:22px;width:380px">
+    <div style="font-size:14px;font-weight:700;color:var(--txt);margin-bottom:16px">세계관 항목 추가</div>
+    <div style="margin-bottom:10px">
+      <div style="font-size:10px;color:var(--txt3);margin-bottom:4px;text-transform:uppercase;letter-spacing:.06em">제목 *</div>
+      <input id="wf-title" placeholder="철혈 협정" style="width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:7px 10px;font-size:12px;color:var(--txt);outline:none;font-family:var(--font-ui)">
+    </div>
+    <div style="margin-bottom:10px">
+      <div style="font-size:10px;color:var(--txt3);margin-bottom:4px;text-transform:uppercase;letter-spacing:.06em">유형</div>
+      <select id="wf-type" style="width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:7px 10px;font-size:12px;color:var(--txt);outline:none;font-family:var(--font-ui)">
+        <option value="법률/규칙">법률/규칙</option>
+        <option value="장소">장소</option>
+        <option value="아이템">아이템</option>
+        <option value="세력">세력</option>
+        <option value="역사">역사</option>
+        <option value="마법/능력계">마법/능력계</option>
+        <option value="문화/풍습">문화/풍습</option>
+        <option value="기타">기타</option>
+      </select>
+    </div>
+    <div style="margin-bottom:16px">
+      <div style="font-size:10px;color:var(--txt3);margin-bottom:4px;text-transform:uppercase;letter-spacing:.06em">설명 *</div>
+      <textarea id="wf-desc" placeholder="마법 사용자는 왕국 내 등록 의무. 미등록자 즉결 처형 가능." style="width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:7px 10px;font-size:12px;color:var(--txt);outline:none;font-family:var(--font-ui);resize:none;height:80px"></textarea>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button onclick="submitWorldForm()" style="flex:1;padding:8px;border-radius:var(--radius);background:var(--accent);color:#fff;border:none;font-size:12px;font-weight:500;cursor:pointer;font-family:var(--font-ui)">저장</button>
+      <button onclick="closeModal('world-modal')" style="flex:1;padding:8px;border-radius:var(--radius);background:var(--bg4);color:var(--txt2);border:1px solid var(--border2);font-size:12px;cursor:pointer;font-family:var(--font-ui)">취소</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 챕터 추가 모달 ══ -->
+<div id="chapter-modal" style="display:none;position:fixed;inset:0;z-index:400;background:rgba(0,0,0,.6);align-items:center;justify-content:center">
+  <div style="background:var(--bg2);border:1px solid var(--border2);border-radius:var(--radius-lg);padding:22px;width:340px">
+    <div style="font-size:14px;font-weight:700;color:var(--txt);margin-bottom:16px">챕터 추가/전환</div>
+    <div style="margin-bottom:10px">
+      <div style="font-size:10px;color:var(--txt3);margin-bottom:4px;text-transform:uppercase;letter-spacing:.06em">챕터 ID</div>
+      <input id="chf-id" placeholder="ch08" style="width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:7px 10px;font-size:12px;color:var(--txt);outline:none;font-family:var(--font-ui)">
+    </div>
+    <div style="margin-bottom:16px">
+      <div style="font-size:10px;color:var(--txt3);margin-bottom:4px;text-transform:uppercase;letter-spacing:.06em">제목</div>
+      <input id="chf-title" placeholder="새벽의 전투" style="width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:7px 10px;font-size:12px;color:var(--txt);outline:none;font-family:var(--font-ui)">
+    </div>
+    <div style="margin-bottom:10px">
+      <div style="font-size:10px;color:var(--txt3);margin-bottom:6px;text-transform:uppercase;letter-spacing:.06em">기존 챕터로 전환</div>
+      <div id="chapter-list-btns" style="display:flex;flex-wrap:wrap;gap:5px"></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:14px">
+      <button onclick="submitChapterForm()" style="flex:1;padding:8px;border-radius:var(--radius);background:var(--accent);color:#fff;border:none;font-size:12px;font-weight:500;cursor:pointer;font-family:var(--font-ui)">새 챕터 생성</button>
+      <button onclick="closeModal('chapter-modal')" style="flex:1;padding:8px;border-radius:var(--radius);background:var(--bg4);color:var(--txt2);border:1px solid var(--border2);font-size:12px;cursor:pointer;font-family:var(--font-ui)">닫기</button>
+    </div>
+  </div>
+</div>
+<!-- ══ 토스트 ══ -->
+<div id="toast-wrap"></div>
+
+<script>
+/* ══════════════════════════════════════════
+   상태 관리
+══════════════════════════════════════════ */
+const API = 'http://localhost:8000/api';
+let state = {
+  currentChapterId: 'ch01',
+  currentChapterTitle: '새 챕터',
+  models: [],
+  currentProvider: 'ollama',
+  currentModel: 'llama3:8b',
+  characters: [],
+  worldEntries: [],
+  chapters: [],
+  sessionGenerated: 0,
+  lastGenText: '',
+  typewriterMode: false,
+  focusMode: false,
+  styleAuthor: null,
+  generating: false,
+  abortController: null,
+  autoSaveTimer: null,
+};
+
+/* ══════════════════════════════════════════
+   패널 시스템
+══════════════════════════════════════════ */
+const PANEL_DEFS = [
+  {id:'editor',   label:'집필',       dot:'var(--accent)',  fixed:true},
+  {id:'context',  label:'인물/세계관', dot:'var(--purple)'},
+  {id:'progress', label:'진행 상황',   dot:'var(--green)'},
+  {id:'chatbot',  label:'챗봇 수정',   dot:'var(--amber)'},
+  {id:'analysis', label:'원작 분석',   dot:'var(--teal)'},
+  {id:'theme',    label:'테마 설정',   dot:'var(--pink)'},
+];
+let openPanels = ['editor','context'];
+
+function isPanelOpen(id){ return openPanels.includes(id); }
+function getPanelEl(id){ return document.getElementById('panel-'+id); }
+
+function openPanel(id){
+  if(isPanelOpen(id)) return;
+  openPanels.push(id);
+  const el = getPanelEl(id);
+  if(el) el.style.display='flex';
+  rebuildTabs(); rebuildPicker();
+}
+function closePanel(id){
+  if(id==='editor') return;
+  openPanels = openPanels.filter(p=>p!==id);
+  const el = getPanelEl(id);
+  if(el) el.style.display='none';
+  rebuildTabs(); rebuildPicker();
+}
+function togglePanel(id){
+  isPanelOpen(id) ? closePanel(id) : openPanel(id);
+}
+
+function rebuildTabs(){
+  const strip = document.getElementById('tab-strip');
+  strip.innerHTML='';
+  openPanels.forEach(pid=>{
+    const def = PANEL_DEFS.find(d=>d.id===pid);
+    if(!def) return;
+    const div = document.createElement('div');
+    div.className='tab'+(pid==='editor'?' active':'');
+    div.innerHTML=`<span class="tab-dot" style="background:${def.dot}"></span>${def.label}${!def.fixed?'<span class="tab-close" onclick="event.stopPropagation();closePanel(\''+pid+'\')">×</span>':''}`;
+    div.onclick=()=>scrollToPanel(pid);
+    strip.appendChild(div);
+  });
+}
+
+function rebuildPicker(){
+  const picker = document.getElementById('panel-picker');
+  picker.innerHTML='';
+  PANEL_DEFS.forEach(def=>{
+    const isOpen = isPanelOpen(def.id);
+    const div = document.createElement('div');
+    div.className='pp-item'+(isOpen?' active':'')+(def.fixed?' locked':'');
+    div.innerHTML=`
+      <span class="pp-dot" style="background:${def.dot}"></span>
+      <div><div class="pp-label">${def.label}</div></div>
+      <div class="pp-check${isOpen?' on':''}">${isOpen?'✓':''}</div>`;
+    if(!def.fixed) div.onclick=()=>{ togglePanel(def.id); rebuildPicker(); };
+    picker.appendChild(div);
+  });
+}
+
+function togglePanelPicker(e){
+  e.stopPropagation();
+  const p = document.getElementById('panel-picker');
+  p.classList.toggle('open');
+  // 위치 조정
+  const addBtn = document.getElementById('tab-add');
+  const rect = addBtn.getBoundingClientRect();
+  p.style.left = rect.left + 'px';
+}
+document.addEventListener('click',()=>document.getElementById('panel-picker').classList.remove('open'));
+
+function scrollToPanel(pid){
+  const el = getPanelEl(pid);
+  if(el) el.scrollIntoView({behavior:'smooth',inline:'nearest',block:'nearest'});
+}
+
+/* ══════════════════════════════════════════
+   서버 상태 확인
+══════════════════════════════════════════ */
+async function checkStatus(){
+  try{
+    const r = await fetch(API+'/models/status',{signal:AbortSignal.timeout(3000)});
+    const d = await r.json();
+    const ollDot = document.getElementById('s-ollama');
+    const apiDot = document.getElementById('s-api');
+    ollDot.className='status-dot '+(d.ollama?'ok':'err');
+    document.getElementById('s-ollama-txt').textContent='Ollama';
+    const anyApi = d.gemini||d.claude;
+    apiDot.className='status-dot '+(anyApi?'ok':'warn');
+    document.getElementById('s-api-txt').textContent='API';
+  }catch(e){
+    document.getElementById('s-ollama').className='status-dot err';
+    document.getElementById('s-api').className='status-dot warn';
+  }
+}
+
+/* ══════════════════════════════════════════
+   모델 관리
+══════════════════════════════════════════ */
+const MODELS_LIST=[
+  {provider:'ollama',model:'llama3:8b',label:'Ollama llama3:8b'},
+  {provider:'ollama',model:'qwen2.5:7b',label:'Ollama Qwen2.5'},
+  {provider:'gemini',model:'gemini-2.0-flash',label:'Gemini 2.0 Flash'},
+  {provider:'gemini',model:'gemini-1.5-flash',label:'Gemini 1.5 Flash'},
+  {provider:'claude',model:'claude-haiku-4-5-20251001',label:'Claude Haiku'},
+  {provider:'claude',model:'claude-sonnet-4-20250514',label:'Claude Sonnet'},
+];
+let modelIdx=0;
+function cycleModel(){
+  modelIdx=(modelIdx+1)%MODELS_LIST.length;
+  const m=MODELS_LIST[modelIdx];
+  state.currentProvider=m.provider;
+  state.currentModel=m.model;
+  document.getElementById('model-btn').textContent=m.label+' ▾';
+  toast(m.label+' 로 전환됨','success');
+}
+
+/* ══════════════════════════════════════════
+   소설 생성
+══════════════════════════════════════════ */
+async function startGeneration(){
+  if(state.generating) return;
+  const instruction = document.getElementById('gen-instruction').value.trim();
+  if(!instruction){ toast('지시사항을 입력해주세요','warn'); return; }
+  const length = parseInt(document.getElementById('len-slider').value);
+
+  state.generating=true;
+  state.abortController=new AbortController();
+  state.lastGenText='';
+
+  document.getElementById('gen-btn').disabled=true;
+  document.getElementById('gen-progress').classList.add('visible');
+
+  const editor = document.getElementById('editor-area');
+  const cursor = document.createElement('span');
+  cursor.className='cursor';
+  editor.appendChild(cursor);
+
+  try{
+    const payload={
+      chapter_id: state.currentChapterId,
+      instruction: instruction,
+      length: length,
+      provider: state.currentProvider,
+      model: state.currentModel,
+      tone_tags: [],
+      style_author: state.styleAuthor || null,
+    };
+
+    const resp = await fetch(API+'/generate/stream',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(payload),
+      signal:state.abortController.signal,
+    });
+
+    const reader = resp.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer='';
+
+    while(true){
+      const {done,value} = await reader.read();
+      if(done) break;
+      buffer += decoder.decode(value,{stream:true});
+      const lines = buffer.split('\n');
+      buffer = lines.pop()||'';
+      for(const line of lines){
+        if(!line.startsWith('data: ')) continue;
+        try{
+          const data=JSON.parse(line.slice(6));
+          if(data.chunk){
+            state.lastGenText+=data.chunk;
+            cursor.insertAdjacentText('beforebegin',data.chunk);
+            updateWordCount();
+            state.sessionGenerated+=data.chunk.length;
+          }
+          if(data.done && !data.chunk){
+            if(data.new_extras && data.new_extras.length>0){
+              data.new_extras.forEach(e=>{
+                toast(`새 인물 감지: ${e.character?.seed?.name||'알 수 없음'} (${e.layer})`,'success');
+              });
+            }
+          }
+          if(data.error) toast('생성 오류: '+data.error,'error');
+        }catch(e){}
+      }
+    }
+  }catch(err){
+    if(err.name!=='AbortError') toast('생성 실패: '+err.message,'error');
+  }finally{
+    cursor.remove();
+    state.generating=false;
+    document.getElementById('gen-btn').disabled=false;
+    document.getElementById('gen-progress').classList.remove('visible');
+    document.getElementById('sb-session').textContent=`오늘 ${state.sessionGenerated.toLocaleString()}자 생성`;
+    scheduleAutoSave();
+    loadProgress();
+  }
+}
+
+function stopGeneration(){
+  if(state.abortController){ state.abortController.abort(); }
+}
+
+async function regenerate(){
+  const editor=document.getElementById('editor-area');
+  if(state.lastGenText && editor.textContent.endsWith(state.lastGenText.slice(-20).trim())){
+    // 마지막 생성분 제거
+    editor.textContent=editor.textContent.slice(0,-state.lastGenText.length);
+    state.lastGenText='';
+    updateWordCount();
+  }
+  startGeneration();
+}
+
+function undoLastGeneration(){
+  if(!state.lastGenText){ toast('되돌릴 내용이 없어요','warn'); return; }
+  const editor=document.getElementById('editor-area');
+  const txt=editor.textContent;
+  const idx=txt.lastIndexOf(state.lastGenText.slice(0,30));
+  if(idx>=0){
+    editor.textContent=txt.slice(0,idx);
+    state.lastGenText='';
+    updateWordCount();
+    toast('마지막 생성을 되돌렸어요','success');
+  }
+}
+
+/* ══════════════════════════════════════════
+   인물 / 세계관 로드
+══════════════════════════════════════════ */
+async function loadCharacters(){
+  try{
+    const r=await fetch(API+'/characters/');
+    state.characters=await r.json();
+    renderCharacters();
+  }catch(e){}
+  try{
+    const r=await fetch(API+'/extras/');
+    const extras=await r.json();
+    state.characters=[...state.characters,...extras.map(e=>({
+      id:e.id, name:e.seed.name,
+      role:e.layer==='grown'?'조력자':'단역',
+      current_state:e.seed.first_impression,
+      inventory:e.grown?.inventory||[],
+      _extra:true, _layer:e.layer
+    }))];
+    renderCharacters();
+  }catch(e){}
+}
+
+function renderCharacters(){
+  const list=document.getElementById('chars-list');
+  list.innerHTML='';
+  state.characters.forEach(c=>{
+    const colors=['rgba(79,126,247,.2)','rgba(34,209,122,.15)','rgba(245,166,35,.15)','rgba(155,114,247,.2)'];
+    const textColors=['var(--accent)','var(--green)','var(--amber)','var(--purple)'];
+    const ci=Math.abs([...c.name].reduce((a,x)=>a+x.charCodeAt(0),0))%4;
+    const isMain=c.role==='주인공';
+    const isSupport=c.role==='조력자';
+    const div=document.createElement('div');
+    div.className='char-item';
+    div.innerHTML=`
+      <div class="avatar" style="background:${colors[ci]};color:${textColors[ci]}">${c.name[0]}</div>
+      <div>
+        <div class="char-name">${c.name}<span class="badge ${isMain?'main':isSupport?'support':'extra'}">${c.role||'단역'}</span></div>
+        <div class="char-sub">${(c.inventory||[]).slice(0,2).join(' · ')||c.current_state||''}</div>
+      </div>`;
+    div.onmouseenter=(e)=>showCharPopup(c,e);
+    div.onmouseleave=hideCharPopup;
+    list.appendChild(div);
+  });
+  document.getElementById('st-characters').textContent=state.characters.length;
+}
+
+async function loadWorldEntries(){
+  try{
+    const r=await fetch(API+'/world/');
+    state.worldEntries=await r.json();
+    renderWorldEntries();
+  }catch(e){}
+}
+
+function renderWorldEntries(){
+  const list=document.getElementById('world-list');
+  list.innerHTML='';
+  state.worldEntries.slice(0,6).forEach(e=>{
+    const div=document.createElement('div');
+    div.className='world-item';
+    div.innerHTML=`<span class="world-dot"></span><span>${e.title} — ${e.description.slice(0,40)}${e.description.length>40?'...':''}</span>`;
+    list.appendChild(div);
+  });
+  document.getElementById('st-world').textContent=state.worldEntries.length;
+}
+
+/* ══════════════════════════════════════════
+   인라인 인물 팝업
+══════════════════════════════════════════ */
+function showCharPopup(char,e){
+  const p=document.getElementById('char-popup');
+  document.getElementById('cp-name').textContent=char.name;
+  document.getElementById('cp-role').textContent=char.role||'단역';
+  document.getElementById('cp-inventory').textContent=(char.inventory||[]).join(', ')||'-';
+  document.getElementById('cp-state').textContent=char.current_state||'-';
+  p.style.left=(e.clientX+12)+'px';
+  p.style.top=(e.clientY-10)+'px';
+  p.classList.add('show');
+}
+function hideCharPopup(){ document.getElementById('char-popup').classList.remove('show'); }
+
+/* ══════════════════════════════════════════
+   챕터 진행 상황
+══════════════════════════════════════════ */
+async function loadProgress(){
+  try{
+    const r=await fetch(API+'/context/chapters');
+    state.chapters=await r.json();
+    renderProgress();
+  }catch(e){}
+}
+
+function renderProgress(){
+  const list=document.getElementById('chapter-progress-list');
+  list.innerHTML='';
+  let done=0;
+  state.chapters.forEach(c=>{
+    if(c.status==='done') done++;
+    const pct=c.status==='done'?100:c.status==='in_progress'?Math.min(90,Math.round((c.word_count||0)/20)):0;
+    const color=c.status==='done'?'var(--green)':c.status==='in_progress'?'var(--accent)':'var(--bg4)';
+    const stateColor=c.status==='done'?'var(--green)':c.status==='in_progress'?'var(--accent)':'var(--txt3)';
+    const stateLabel=c.status==='done'?'완료':c.status==='in_progress'?'진행':'예정';
+    const row=document.createElement('div');
+    row.className='prog-row';
+    row.innerHTML=`
+      <span class="prog-id">${c.chapter_id}</span>
+      <div class="prog-bg"><div class="prog-fill" style="width:${pct}%;background:${color}"></div></div>
+      <span class="prog-state" style="color:${stateColor}">${stateLabel}</span>`;
+    list.appendChild(row);
+  });
+  document.getElementById('st-chapters').textContent=`${done}<span style="font-size:12px;color:var(--txt3)">/${state.chapters.length}</span>`;
+  const totalWC=state.chapters.reduce((a,c)=>a+(c.word_count||0),0);
+  document.getElementById('st-chars').textContent=totalWC.toLocaleString();
+}
+
+/* ══════════════════════════════════════════
+   챗봇 명령
+══════════════════════════════════════════ */
+async function sendChatCommand(){
+  const input=document.getElementById('chat-input');
+  const cmd=input.value.trim();
+  if(!cmd) return;
+  input.value='';
+  addChatMsg(cmd,'user');
+  try{
+    const r=await fetch(API+'/chatbot/',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({command:cmd})
+    });
+    const d=await r.json();
+    let aiMsg=d.message||'처리 완료';
+    if(d.changes&&d.changes.length>0){
+      aiMsg+=`<span class="ai-change">✓ ${d.changes.length}개 항목 수정됨</span>`;
+    }
+    if(d.warnings&&d.warnings.length>0){
+      aiMsg+=`<span class="ai-warn">⚠ ${d.warnings[0]}</span>`;
+    }
+    addChatMsg(aiMsg,'ai');
+    if(d.success) loadCharacters();
+  }catch(e){
+    addChatMsg('서버 연결 오류: '+e.message,'ai');
+  }
+}
+
+function addChatMsg(text,role){
+  const area=document.getElementById('chat-messages');
+  const div=document.createElement('div');
+  div.className='chat-msg '+role;
+  div.innerHTML=text;
+  area.appendChild(div);
+  document.getElementById('chat-messages-area').scrollTop=9999;
+}
+
+/* ══════════════════════════════════════════
+   원작 분석
+══════════════════════════════════════════ */
+let uploadedFileId=null;
+async function handleFileUpload(input){
+  const file=input.files[0];
+  if(!file) return;
+  const form=new FormData();
+  form.append('file',file);
+  try{
+    const r=await fetch(API+'/analysis/upload',{method:'POST',body:form});
+    const d=await r.json();
+    uploadedFileId=d.file_id;
+    toast(`업로드 완료: ${file.name} (${d.size_mb}MB)`,'success');
+  }catch(e){ toast('업로드 실패: '+e.message,'error'); }
+}
+
+async function startAnalysis(){
+  if(!uploadedFileId){ toast('파일을 먼저 업로드해주세요','warn'); return; }
+  const author=document.getElementById('author-name-input').value.trim()||'알 수 없는 작가';
+  document.getElementById('analysis-progress').style.display='block';
+  const fill=document.getElementById('analysis-fill');
+  const txt=document.getElementById('analysis-text');
+  try{
+    const r=await fetch(API+'/analysis/run',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({file_id:uploadedFileId,author_name:author,model:state.currentModel,mode:'both'})
+    });
+    const reader=r.body.getReader();
+    const dec=new TextDecoder();
+    let buf='';
+    while(true){
+      const {done,value}=await reader.read();
+      if(done) break;
+      buf+=dec.decode(value,{stream:true});
+      const lines=buf.split('\n');
+      buf=lines.pop()||'';
+      for(const line of lines){
+        if(!line.startsWith('data: ')) continue;
+        try{
+          const d=JSON.parse(line.slice(6));
+          fill.style.width=d.progress+'%';
+          txt.textContent=d.message||'';
+          if(d.stage==='done'){
+            document.getElementById('analysis-result').style.display='block';
+            toast('분석 완료! 모드를 선택하세요','success');
+          }
+        }catch(e){}
+      }
+    }
+  }catch(e){ toast('분석 실패: '+e.message,'error'); }
+}
+
+async function selectMode(mode){
+  const author=document.getElementById('author-name-input').value.trim()||'알 수 없는 작가';
+  try{
+    const r=await fetch(API+'/analysis/mode',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({author_name:author,mode:mode})
+    });
+    const d=await r.json();
+    if(mode==='imitation'){
+      state.styleAuthor=author;
+      toast(`${author} 문체 모방 모드 활성화됨`,'success');
+    } else {
+      toast('이어쓰기 모드 활성화됨','success');
+    }
+    loadCharacters(); loadWorldEntries();
+  }catch(e){ toast('모드 설정 실패: '+e.message,'error'); }
+}
+
+/* ══════════════════════════════════════════
+   브레인스토밍
+══════════════════════════════════════════ */
+async function runBrainstorm(){
+  document.getElementById('brain-content').innerHTML='<div class="brain-loading">AI가 아이디어를 생각 중...</div>';
+  openModal('brain-modal');
+  const editor=document.getElementById('editor-area');
+  const recentText=editor.textContent.slice(-500);
+  const ideas=[
+    {num:'방향 1',text:'카인이 예상치 못한 인물과 마주치며 과거의 비밀이 드러나는 방향'},
+    {num:'방향 2',text:'전투가 시작되며 카인의 트라우마가 행동 방식에 영향을 미치는 장면'},
+    {num:'방향 3',text:'세리아가 등장해 두 사람의 관계에 새로운 긴장감이 형성되는 방향'},
+  ];
+  // 실제 API 연결 시 /api/chatbot 으로 브레인스토밍 요청
+  try{
+    const r=await fetch(API+'/chatbot/',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({command:`현재까지 쓴 내용: "${recentText.slice(-200)}"\n다음 장면 방향 3가지를 간결하게 제안해줘`})
+    });
+    const d=await r.json();
+    if(d.message){
+      document.getElementById('brain-content').innerHTML=`<div class="brain-card"><div class="bc-num">AI 제안</div><div class="bc-text">${d.message}</div></div>`;
+      return;
+    }
+  }catch(e){}
+  // 폴백: 기본 아이디어
+  document.getElementById('brain-content').innerHTML=ideas.map(i=>`
+    <div class="brain-card" onclick="applyBrainIdea('${i.text}')">
+      <div class="bc-num">${i.num}</div>
+      <div class="bc-text">${i.text}</div>
+    </div>`).join('');
+}
+
+function applyBrainIdea(text){
+  document.getElementById('gen-instruction').value=text;
+  closeModal('brain-modal');
+  toast('지시사항에 적용됐어요','success');
+}
+
+/* ══════════════════════════════════════════
+   내보내기
+══════════════════════════════════════════ */
+function exportAs(format){
+  const editor=document.getElementById('editor-area');
+  const text=editor.textContent||editor.innerText;
+  const title=state.currentChapterTitle||'inkforge-export';
+  let content,mime,ext;
+  if(format==='txt'){
+    content=text; mime='text/plain'; ext='txt';
+  } else if(format==='html'){
+    content=`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${title}</title><style>body{max-width:700px;margin:40px auto;font-family:serif;line-height:2;font-size:16px}</style></head><body><h1>${title}</h1><p>${text.replace(/\n\n/g,'</p><p>').replace(/\n/g,'<br>')}</p></body></html>`;
+    mime='text/html'; ext='html';
+  } else {
+    content=JSON.stringify({
+      title:state.currentChapterTitle,
+      chapter_id:state.currentChapterId,
+      content:text,
+      characters:state.characters,
+      world:state.worldEntries,
+      exported_at:new Date().toISOString()
+    },null,2);
+    mime='application/json'; ext='json';
+  }
+  const blob=new Blob([content],{type:mime});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=`${title}.${ext}`;
+  a.click();
+  closeModal('export-modal');
+  toast(`${ext.toUpperCase()} 파일로 저장됐어요`,'success');
+}
+
+/* ══════════════════════════════════════════
+   테마 시스템
+══════════════════════════════════════════ */
+const ACCENT_PRESETS=[
+  {c:'#4f7ef7',n:'블루'},{c:'#9b72f7',n:'퍼플'},{c:'#26c9c3',n:'틸'},
+  {c:'#22d17a',n:'그린'},{c:'#f5a623',n:'앰버'},{c:'#f06090',n:'핑크'},
+  {c:'#f04060',n:'레드'},{c:'#e0e8ff',n:'화이트'},
+];
+const DARK_DEFAULTS={'--bg':'#0d1117','--bg2':'#161c26','--bg3':'#1e2535','--bg4':'#252e40','--border':'#263044','--border2':'#344060','--txt':'#dde4f0','--txt2':'#8899b4','--txt3':'#506080','--accent':'#4f7ef7','--accent2':'#3460d0'};
+const LIGHT_DEFAULTS={'--bg':'#f4f6fb','--bg2':'#ffffff','--bg3':'#edf0f7','--bg4':'#e0e6f0','--border':'#d0d8ec','--border2':'#b0bcda','--txt':'#192038','--txt2':'#4a5878','--txt3':'#8090b0','--accent':'#2455e0','--accent2':'#1840c0'};
+let currentThemeMode='dark';
+
+function setCVar(k,v){ document.getElementById('app').style.setProperty(k,v); }
+function syncSwatch(id,val){ document.getElementById(id).style.background=val; }
+
+function setThemeMode(mode){
+  currentThemeMode=mode;
+  document.getElementById('app').dataset.theme=mode;
+  document.getElementById('app').removeAttribute('style');
+  document.getElementById('mode-dark').classList.toggle('active',mode==='dark');
+  document.getElementById('mode-light').classList.toggle('active',mode==='light');
+  buildAccentPresets();
+  syncAllSwatches();
+  localStorage.setItem('inkforge-theme',mode);
+}
+
+function setAccent(val){
+  setCVar('--accent',val);
+  const d=adjustHex(val,-24);
+  setCVar('--accent2',d);
+  document.getElementById('accent-swatch').style.background=val;
+  buildAccentPresets();
+  localStorage.setItem('inkforge-accent',val);
+}
+
+function buildAccentPresets(){
+  const cur=getComputedStyle(document.getElementById('app')).getPropertyValue('--accent').trim();
+  const c=document.getElementById('accent-presets');
+  c.innerHTML='';
+  ACCENT_PRESETS.forEach(p=>{
+    const d=document.createElement('div');
+    d.className='ap'+(p.c===cur?' selected':'');
+    d.style.background=p.c; d.title=p.n;
+    d.onclick=()=>{ setAccent(p.c); document.querySelector('.swatch input[type=color]').value=p.c; };
+    c.appendChild(d);
+  });
+}
+
+function syncAllSwatches(){
+  const app=document.getElementById('app');
+  const s=getComputedStyle(app);
+  [['bg-swatch','--bg'],['txt-swatch','--txt'],['bg2-swatch','--bg2'],['txt2-swatch','--txt2'],['accent-swatch','--accent']].forEach(([id,v])=>{
+    const el=document.getElementById(id);
+    if(el){ const val=s.getPropertyValue(v).trim(); el.style.background=val; const inp=el.querySelector('input[type=color]'); if(inp) inp.value=val; }
+  });
+}
+
+function setProseFont(f){
+  document.documentElement.style.setProperty('--font-prose',f);
+  localStorage.setItem('inkforge-font',f);
+}
+
+function setFontSize(v){
+  document.getElementById('editor-area').style.fontSize=v+'px';
+  document.getElementById('prose-size-val').textContent=v+'px';
+  localStorage.setItem('inkforge-fontsize',v);
+}
+
+function setFontWeight(w){
+  document.getElementById('editor-area').style.fontWeight=w;
+  document.getElementById('fw-normal').classList.toggle('active',w==='400');
+  document.getElementById('fw-bold').classList.toggle('active',w==='700');
+  localStorage.setItem('inkforge-fontweight',w);
+}
+
+function adjustHex(hex,amt){
+  const n=parseInt(hex.replace('#',''),16);
+  const clamp=(v)=>Math.max(0,Math.min(255,v));
+  const r=clamp((n>>16)+amt),g=clamp(((n>>8)&0xff)+amt),b=clamp((n&0xff)+amt);
+  return '#'+[r,g,b].map(x=>x.toString(16).padStart(2,'0')).join('');
+}
+
+function resetTheme(){ setThemeMode(currentThemeMode); localStorage.removeItem('inkforge-accent'); localStorage.removeItem('inkforge-font'); toast('테마를 초기화했어요','success'); }
+
+/* ══════════════════════════════════════════
+   집중 모드 / 타입라이터 모드
+══════════════════════════════════════════ */
+function toggleFocusMode(){
+  state.focusMode=!state.focusMode;
+  document.getElementById('app').classList.toggle('focus-mode',state.focusMode);
+  document.getElementById('focus-btn').textContent=state.focusMode?'집중 해제':'집중 모드';
+  if(state.focusMode) toast('집중 모드 ON — ESC로 해제','success');
+}
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&state.focusMode) toggleFocusMode(); });
+
+function toggleTypewriter(){
+  state.typewriterMode=!state.typewriterMode;
+  document.getElementById('app').classList.toggle('typewriter-mode',state.typewriterMode);
+  document.getElementById('tw-btn').style.color=state.typewriterMode?'var(--accent)':'';
+  toast('타입라이터 모드 '+(state.typewriterMode?'ON':'OFF'),'success');
+}
+
+/* ══════════════════════════════════════════
+   자동 저장
+══════════════════════════════════════════ */
+function scheduleAutoSave(){
+  clearTimeout(state.autoSaveTimer);
+  state.autoSaveTimer=setTimeout(()=>{
+    const content=document.getElementById('editor-area').textContent;
+    localStorage.setItem('inkforge-draft-'+state.currentChapterId,content);
+    const ind=document.getElementById('autosave-indicator');
+    ind.style.display='block';
+    setTimeout(()=>ind.style.display='none',2000);
+  },2000);
+}
+
+/* ══════════════════════════════════════════
+   글자수 업데이트
+══════════════════════════════════════════ */
+function updateWordCount(){
+  const text=document.getElementById('editor-area').textContent;
+  const wc=text.length;
+  document.getElementById('wc-label').textContent=wc.toLocaleString()+'자';
+  document.getElementById('sb-wc').textContent=wc.toLocaleString()+'자';
+  document.getElementById('st-chars').textContent=wc.toLocaleString();
+}
+
+document.getElementById('editor-area').addEventListener('input',()=>{
+  updateWordCount();
+  scheduleAutoSave();
+});
+
+/* ══════════════════════════════════════════
+   모달
+══════════════════════════════════════════ */
+function openModal(id){ document.getElementById(id).classList.add('open'); }
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.export-opt,.brain-modal').forEach(el=>el.addEventListener('click',e=>e.stopPropagation()));
+
+/* ══════════════════════════════════════════
+   토스트
+══════════════════════════════════════════ */
+function toast(msg,type='success'){
+  const wrap=document.getElementById('toast-wrap');
+  const div=document.createElement('div');
+  div.className=`toast ${type}`;
+  div.textContent=msg;
+  wrap.appendChild(div);
+  setTimeout(()=>div.remove(),3000);
+}
+
+
+/* ══════════════════════════════════════════
+   인물 추가 폼
+══════════════════════════════════════════ */
+function openCharForm(){
+  document.getElementById('char-modal-title').textContent = '인물 추가';
+  ['cf-name','cf-age','cf-mbti','cf-personality','cf-background','cf-inventory'].forEach(id=>{
+    const el = document.getElementById(id);
+    if(el) el.value = '';
+  });
+  document.getElementById('cf-role').value = '조력자';
+  const modal = document.getElementById('char-modal');
+  modal.style.display = 'flex';
+}
+
+async function submitCharForm(){
+  const name = document.getElementById('cf-name').value.trim();
+  if(!name){ toast('이름을 입력해주세요','warn'); return; }
+  const inventory = document.getElementById('cf-inventory').value
+    .split(',').map(s=>s.trim()).filter(Boolean);
+  const payload = {
+    name,
+    role: document.getElementById('cf-role').value,
+    age: parseInt(document.getElementById('cf-age').value)||null,
+    mbti: document.getElementById('cf-mbti').value||null,
+    personality: document.getElementById('cf-personality').value||null,
+    background: document.getElementById('cf-background').value||null,
+    inventory,
+    relationships:{},
+  };
+  try{
+    const r = await fetch(API+'/characters/',{
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(payload)
+    });
+    if(r.ok){
+      toast(name+' 추가됨','success');
+      closeModal('char-modal');
+      loadCharacters();
+    } else {
+      const e = await r.json();
+      toast('저장 실패: '+(e.detail||'오류'),'error');
+    }
+  }catch(e){ toast('서버 오류: '+e.message,'error'); }
+}
+
+/* ══════════════════════════════════════════
+   세계관 추가 폼
+══════════════════════════════════════════ */
+function openWorldForm(){
+  ['wf-title','wf-desc'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('wf-type').value = '법률/규칙';
+  document.getElementById('world-modal').style.display = 'flex';
+}
+
+async function submitWorldForm(){
+  const title = document.getElementById('wf-title').value.trim();
+  const desc  = document.getElementById('wf-desc').value.trim();
+  if(!title||!desc){ toast('제목과 설명을 입력해주세요','warn'); return; }
+  const payload = {
+    title,
+    entry_type: document.getElementById('wf-type').value,
+    description: desc,
+    related_chapters:[], related_characters:[], tags:[],
+  };
+  try{
+    const r = await fetch(API+'/world/',{
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(payload)
+    });
+    if(r.ok){
+      toast(title+' 추가됨','success');
+      closeModal('world-modal');
+      loadWorldEntries();
+    } else {
+      const e = await r.json();
+      toast('저장 실패: '+(e.detail||'오류'),'error');
+    }
+  }catch(e){ toast('서버 오류: '+e.message,'error'); }
+}
+
+/* ══════════════════════════════════════════
+   챕터 관리
+══════════════════════════════════════════ */
+function openChapterModal(){
+  const nextNum = state.chapters.length + 1;
+  document.getElementById('chf-id').value = 'ch'+String(nextNum).padStart(2,'0');
+  document.getElementById('chf-title').value = '';
+  // 기존 챕터 버튼 렌더
+  const btns = document.getElementById('chapter-list-btns');
+  btns.innerHTML = '';
+  state.chapters.forEach(c=>{
+    const b = document.createElement('button');
+    b.textContent = c.chapter_id;
+    b.style.cssText = `padding:4px 10px;border-radius:4px;font-size:11px;cursor:pointer;font-family:var(--font-ui);background:${c.chapter_id===state.currentChapterId?'var(--accent)':'var(--bg4)'};color:${c.chapter_id===state.currentChapterId?'#fff':'var(--txt2)'};border:1px solid var(--border2)`;
+    b.onclick = ()=>switchChapter(c.chapter_id, c.title||c.chapter_id);
+    btns.appendChild(b);
+  });
+  document.getElementById('chapter-modal').style.display = 'flex';
+}
+
+async function submitChapterForm(){
+  const id    = document.getElementById('chf-id').value.trim();
+  const title = document.getElementById('chf-title').value.trim() || id;
+  if(!id){ toast('챕터 ID를 입력해주세요','warn'); return; }
+  try{
+    const r = await fetch(API+'/context/chapters',{
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({chapter_id:id, title, status:'in_progress'})
+    });
+    if(r.ok){
+      toast(id+' 챕터 생성됨','success');
+      closeModal('chapter-modal');
+      await loadProgress();
+      switchChapter(id, title);
+    } else {
+      const e = await r.json();
+      toast('챕터 생성 실패: '+(e.detail||'오류'),'error');
+    }
+  }catch(e){ toast('서버 오류: '+e.message,'error'); }
+}
+
+function switchChapter(id, title){
+  // 현재 내용 로컬 저장
+  const content = document.getElementById('editor-area').textContent;
+  localStorage.setItem('inkforge-draft-'+state.currentChapterId, content);
+
+  state.currentChapterId = id;
+  state.currentChapterTitle = title || id;
+
+  // 새 챕터 내용 복원
+  const saved = localStorage.getItem('inkforge-draft-'+id) || '';
+  document.getElementById('editor-area').textContent = saved;
+  updateWordCount();
+
+  document.getElementById('chapter-title-label').textContent = id+' · '+state.currentChapterTitle;
+  document.getElementById('sb-chapter').textContent = id;
+  state.lastGenText = '';
+  closeModal('chapter-modal');
+  toast(id+' 챕터로 전환됨','success');
+
+  // 서버에서 챕터 내용 로드 시도
+  fetch(API+'/context/chapters/'+id)
+    .then(r=>r.ok?r.json():null)
+    .then(d=>{
+      if(d && d.content && !saved){
+        document.getElementById('editor-area').textContent = d.content;
+        updateWordCount();
+      }
+    }).catch(()=>{});
+}
+
+/* ══════════════════════════════════════════
+   일관성 검사 실행
+══════════════════════════════════════════ */
+async function runConsistencyCheck(){
+  const charStates = {};
+  state.characters.forEach(c=>{
+    charStates[c.name] = (c.inventory||[]).join(', ') + (c.current_state ? ' / '+c.current_state : '');
+  });
+  const payload = {
+    chapter_id: state.currentChapterId,
+    events: [],
+    character_states: charStates,
+    location: null,
+    time_of_day: null,
+  };
+  try{
+    const r = await fetch(API+'/consistency/quick-check/'+state.currentChapterId);
+    const d = await r.json();
+    if(d.issues && d.issues.length > 0){
+      const warnSection = document.getElementById('warns-section');
+      const warnList = document.getElementById('warns-list');
+      warnSection.style.display = 'block';
+      warnList.innerHTML = '';
+      d.issues.forEach(issue=>{
+        const div = document.createElement('div');
+        div.className = 'warn-item';
+        div.textContent = (issue.severity==='error'?'✗ ':'⚠ ') + issue.description;
+        div.title = issue.suggestion;
+        warnList.appendChild(div);
+      });
+      toast(`일관성 경고 ${d.issues.length}건 발견됨`,'warn');
+    } else {
+      document.getElementById('warns-section').style.display = 'none';
+      toast('일관성 검사 통과 ✓','success');
+    }
+  }catch(e){}
+}
+
+/* ══════════════════════════════════════════
+   모달 닫기 (기존 함수 보완)
+══════════════════════════════════════════ */
+const _origCloseModal = closeModal;
+function closeModal(id){
+  const el = document.getElementById(id);
+  if(el) el.style.display = 'none';
+}
+
+// 배경 클릭으로 모달 닫기
+['char-modal','world-modal','chapter-modal','export-modal','brain-modal'].forEach(id=>{
+  const el = document.getElementById(id);
+  if(el) el.addEventListener('click', e=>{ if(e.target===el) closeModal(id); });
+});
+
+/* ══════════════════════════════════════════
+   초기화
+══════════════════════════════════════════ */
+function init(){
+  // 저장된 테마 복원
+  const savedTheme=localStorage.getItem('inkforge-theme');
+  if(savedTheme) setThemeMode(savedTheme);
+  const savedAccent=localStorage.getItem('inkforge-accent');
+  if(savedAccent) setAccent(savedAccent);
+  const savedFont=localStorage.getItem('inkforge-font');
+  if(savedFont) setProseFont(savedFont);
+  const savedSize=localStorage.getItem('inkforge-fontsize');
+  if(savedSize){ setFontSize(savedSize); const sl=document.getElementById('prose-size-slider'); if(sl) sl.value=savedSize; }
+  const savedWeight=localStorage.getItem('inkforge-fontweight');
+  if(savedWeight) setFontWeight(savedWeight);
+
+  // 패널 구성
+  rebuildTabs(); rebuildPicker();
+  getPanelEl('context').style.display='flex';
+
+  // 저장된 초안 복원
+  const draft=localStorage.getItem('inkforge-draft-'+state.currentChapterId);
+  if(draft){ document.getElementById('editor-area').textContent=draft; updateWordCount(); }
+
+  // 서버 데이터 로드
+  checkStatus();
+  loadCharacters();
+  loadWorldEntries();
+  loadProgress();
+
+  // 주기적 상태 확인
+  setInterval(checkStatus,30000);
+
+  buildAccentPresets();
+  syncAllSwatches();
+
+  toast('INKFORGE에 오신 것을 환영해요 ✦','success');
+  // 30초마다 일관성 검사
+  setInterval(runConsistencyCheck, 30000);
+}
+
+init();
+</script>
+</body>
+</html>

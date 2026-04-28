@@ -1,0 +1,11 @@
+[
+  {
+    "chapter_id": "ch01",
+    "title": "챕터 ch01",
+    "content": "[오류] Gemini API 응답 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-a[오류] Gemini API 응답 429: {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-a[오류] Gemini API 응답 404: {\n  \"error\": {\n    \"code\": 404,\n    \"message\": \"models/gemini-1.5-flash is not found for API version v1beta, or is not supported for generateContent. Call ListModels to see the list of available model",
+    "status": "in_progress",
+    "word_count": 672,
+    "updated_at": "2026-04-28T13:56:43.251790",
+    "created_at": "2026-04-28T13:54:58.528279"
+  }
+]
